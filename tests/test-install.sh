@@ -107,7 +107,7 @@ done < "$ROOT/manifest.tsv"
 assert 'manifest has artifacts' test "$manifest_count" -gt 40
 
 skill_count="$(awk -F '\t' '$2 == "skill" {count++} END {print count+0}' "$ROOT/manifest.tsv")"
-assert 'eleven public skills' test "$skill_count" -eq 11
+assert 'twelve public skills' test "$skill_count" -eq 12
 for skill_file in "$ROOT"/skills/*/SKILL.md; do
   skill="$(basename "$(dirname "$skill_file")")"
   keys="$(awk '/^---$/{block++; next} block==1 && /^[a-z_]+:/ {sub(/:.*/, ""); print}' "$skill_file")"

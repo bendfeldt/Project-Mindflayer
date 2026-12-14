@@ -505,7 +505,7 @@ try {
         $manifestRows = Get-ManifestRows
         Assert-True -Condition ($manifestRows.Count -gt 40) -Message 'Manifest should declare more than 40 artifacts'
         Assert-Equal -Actual @($manifestRows.Path | Sort-Object -Unique).Count -Expected $manifestRows.Count -Message 'Manifest paths must be unique'
-        Assert-Equal -Actual @($manifestRows | Where-Object Type -eq 'skill').Count -Expected 11 -Message 'Public skill count'
+        Assert-Equal -Actual @($manifestRows | Where-Object Type -eq 'skill').Count -Expected 12 -Message 'Public skill count'
         foreach ($row in $manifestRows) {
             Assert-True -Condition ([bool]$row.Type) -Message "Manifest type for $($row.Path)"
             Assert-True -Condition ([bool]$row.Version) -Message "Manifest version for $($row.Path)"
