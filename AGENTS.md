@@ -10,7 +10,7 @@ Project-Mindflayer distributes portable AI-assistant guidance, skills, settings,
 - Bash and PowerShell installers are supported public runtimes and must remain behaviorally equivalent for shared interfaces and generated artifacts.
 - Existing user configuration is preserved unless replacement is explicitly authorized and backed up.
 - Uninstall removes only artifacts whose toolkit ownership is recorded and verified.
-- All eleven public skill names remain stable.
+- All twelve public skill names remain stable.
 - The repository itself is exempt from its generated project layout.
 
 ## Maintenance protocol

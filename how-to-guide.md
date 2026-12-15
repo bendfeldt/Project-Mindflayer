@@ -55,7 +55,7 @@ Existing managed projects enter join mode: `AGENTS.md` is preserved while missin
 
 ## Choosing and updating project skills
 
-Project installs can include all eleven skills or only some of them.
+Project installs can include all twelve skills or only some of them.
 
 - **In a terminal**, the installer shows every skill with its status, release
   version, and a short description, with the current selection ticked. Type
