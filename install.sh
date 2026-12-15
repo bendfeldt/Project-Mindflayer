@@ -4,7 +4,7 @@ set -Eeuo pipefail
 # failure (for example grep or cmp reporting an error with status 2) to 1.
 trap 'exit 1' ERR
 
-VERSION="3.9.0"
+VERSION="3.10.0"
 KNOWN_TOOLS="claude codex gemini cursor copilot"
 VALID_PROFILES="terraform databricks fabric"
 

@@ -23,7 +23,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$script:Version = '3.9.0'
+$script:Version = '3.10.0'
 $script:KnownTools = @('claude', 'codex', 'gemini', 'cursor', 'copilot')
 $script:SelectedTools = @()
 $script:OwnershipFile = $null

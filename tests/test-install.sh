@@ -72,7 +72,7 @@ assert 'PowerShell artifacts are Windows scoped' awk -F '\t' '($1 ~ /^(bootstrap
 assert 'retired AppleScript helper is not distributable' sh -c "! grep -Fq make_outlook_draft.applescript '$ROOT/manifest.tsv'"
 assert 'email helper is scoped to every platform' grep -Fqx $'skills/release-notes/scripts/make_email_draft.py\tskill-resource\t2.4.0\tglobal,project:skills\tmanaged-tree\tlinux,macos,windows' "$ROOT/manifest.tsv"
 assert 'repository tests are not distributable' sh -c "! grep -Eq 'skills/.*/test_[^[:space:]]+\\.py' '$ROOT/manifest.tsv'"
-assert 'system requirements distributed' grep -Fq $'docs/system-requirements.md\tdocument\t1.5.2' "$ROOT/manifest.tsv"
+assert 'system requirements distributed' grep -Fq $'docs/system-requirements.md\tdocument\t1.5.3' "$ROOT/manifest.tsv"
 assert 'local mode hidden from public help' sh -c "! bash '$ROOT/install.sh' --help | grep -Fq -- '--local'"
 for public_install_file in "$ROOT/README.md" "$ROOT/how-to-guide.md" "$ROOT/skills/setup-repo/SKILL.md"; do
   assert "no public local mode: ${public_install_file##*/}" not_contains "$public_install_file" '--local'
