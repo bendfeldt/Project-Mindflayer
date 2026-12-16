@@ -13,10 +13,12 @@ try {
         Write-Output 'No AGENTS.md in current directory.'
         exit 1
     }
+    $agentsText = [IO.File]::ReadAllText((Join-Path (Get-Location).Path 'AGENTS.md'))
+    if ($agentsText -match '(?m)^\s*- \*\*project types:\*\*') { $template = Join-Path $configuredHome 'templates/AGENTS-composable.md' }
     if (-not (Test-Path -LiteralPath $template -PathType Leaf)) { throw "Template not found: $template" }
 
     $pattern = '<!--\s*template:\s*AGENTS\s*\|\s*version:\s*([^\s]+)\s*-->'
-    $installedMatch = [regex]::Match([IO.File]::ReadAllText((Join-Path (Get-Location).Path 'AGENTS.md')), $pattern)
+    $installedMatch = [regex]::Match($agentsText, $pattern)
     if (-not $installedMatch.Success) {
         Write-Output 'AGENTS.md is not toolkit-template based.'
         exit 0

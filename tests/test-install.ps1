@@ -666,6 +666,22 @@ try {
         Assert-Success -Result $current -Message 'Current template schema'
         Assert-TextContains -Text $current.StandardOutput -Expected 'Installed schema:' -Message 'Bash-compatible installed label'
         Assert-TextContains -Text $current.StandardOutput -Expected 'Current schema:' -Message 'Bash-compatible current label'
+
+        foreach ($template in @('AGENTS.md', 'AGENTS-composable.md')) {
+            $templateText = [IO.File]::ReadAllText((Join-Path $Root "templates/$template"))
+            foreach ($case in @(
+                @{ Text = $templateText; ExitCode = 0; Label = 'Current' },
+                @{ Text = ($templateText -replace '(template: AGENTS \| version: )\S+', '${1}0.0.1'); ExitCode = 1; Label = 'Outdated' }
+            )) {
+                [IO.File]::WriteAllText($plainAgents, $case.Text, [Text.UTF8Encoding]::new($false))
+                $checked = Invoke-PowerShellFile `
+                    -FilePath (Join-Path $Root 'tools/check-template-update.ps1') `
+                    -WorkingDirectory $context.Project `
+                    -HomePath $context.Home `
+                    -Environment @{ MINDFlAYER_HOME = $Root }
+                Assert-Equal -Actual $checked.ExitCode -Expected $case.ExitCode -Message "$($case.Label) template $template"
+            }
+        }
     }
 
     Invoke-Test -Name 'manifest validation fails before target writes' -Test {

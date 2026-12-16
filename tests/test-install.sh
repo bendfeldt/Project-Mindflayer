@@ -839,6 +839,18 @@ assert 'sync --add records the selection in a CRLF file' grep -Fq -- '- **skills
 unset MINDFLAYER_HOME
 teardown
 
+printf '%s\n' '--- template check ---'
+for template in AGENTS.md AGENTS-composable.md; do
+  setup
+  cp "$ROOT/templates/$template" "$sandbox/project/AGENTS.md"
+  rc=0; (cd "$sandbox/project" && MINDFLAYER_HOME="$ROOT" bash "$ROOT/tools/check-template-update.sh") >/dev/null || rc=$?
+  assert "current template accepted: $template" test "$rc" -eq 0
+  sed 's/\(template: AGENTS | version: \)[^ ]*/\10.0.1/' "$ROOT/templates/$template" > "$sandbox/project/AGENTS.md"
+  rc=0; (cd "$sandbox/project" && MINDFLAYER_HOME="$ROOT" bash "$ROOT/tools/check-template-update.sh") >/dev/null || rc=$?
+  assert "outdated template reported: $template" test "$rc" -eq 1
+  teardown
+done
+
 printf '%s\n' '--- stores and release notes fixtures ---'
 setup
 mkdir -p "$HOME/.ai-toolkit"

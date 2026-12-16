@@ -31,8 +31,8 @@ settings/claude/technology-permissions.tsv	setting	1.0.0	global:claude	managed-f
 settings/codex/config.toml	setting	1.0.0	global:codex	managed-file	linux,macos,windows
 settings/gemini/settings.json	setting	1.0.0	global:gemini	managed-file	linux,macos,windows
 stores.yml	registry	1.0.0	global	managed-file	linux,macos,windows
-tools/check-template-update.sh	script	1.1.0	global	managed-file	linux,macos
-tools/check-template-update.ps1	script	1.1.0	global	managed-file	windows
+tools/check-template-update.sh	script	1.1.1	global	managed-file	linux,macos
+tools/check-template-update.ps1	script	1.1.1	global	managed-file	windows
 tools/check-skills-update.sh	script	1.2.0	global	managed-file	linux,macos
 tools/check-skills-update.ps1	script	1.3.0	global	managed-file	windows
 tools/skill-lifecycle.sh	script	2.1.0	global	managed-file	linux,macos
