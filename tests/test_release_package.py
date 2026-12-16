@@ -330,7 +330,10 @@ exit [int]$env:FAKE_INSTALLER_EXIT
         self.assertIn("cosign sign-blob --yes --bundle", workflow)
         self.assertIn("bootstrap.sh.sha256", workflow)
         self.assertIn("bootstrap.ps1.sha256", workflow)
-        self.assertIn("needs: [package, bootstrap]", workflow)
+        self.assertIn("needs: [package, bootstrap, test]", workflow)
+        self.assertIn("uses: ./.github/workflows/test.yml", workflow)
+        test_workflow = (ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8")
+        self.assertIn("\n  workflow_call:\n", test_workflow)
         self.assertIn("Refuse release replacement", workflow)
         self.assertIn("matrix:\n        platform: [linux, macos, windows]", workflow)
 

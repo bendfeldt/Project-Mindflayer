@@ -9,6 +9,10 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    name: Test
+    uses: ./.github/workflows/test.yml
+
   package:
     name: Package and sign ${{ matrix.platform }}
     runs-on: ubuntu-latest
@@ -174,7 +178,7 @@ jobs:
 
   publish:
     name: Publish immutable release
-    needs: [package, bootstrap]
+    needs: [package, bootstrap, test]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
