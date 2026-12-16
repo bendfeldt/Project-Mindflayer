@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -359,6 +360,16 @@ exit [int]$env:FAKE_INSTALLER_EXIT
         )
         self.assertNotIn("FETCH_HEAD", recipe)
         self.assertIn('"+pull/<PR>/head:refs/pr-review/head"', recipe)
+
+    def test_global_settings_allow_only_reading_remotes(self) -> None:
+        settings = json.loads(
+            (ROOT / "settings/claude/settings-global.json").read_text(encoding="utf-8")
+        )
+        rules = [rule for rule in settings["permissions"]["allow"] if " remote" in rule]
+        self.assertEqual(
+            rules,
+            ["Bash(git remote)", "Bash(git remote -v)", "Bash(git remote get-url*)"],
+        )
 
     def test_bootstrap_versions_and_verification_policy(self) -> None:
         bash = (ROOT / "bootstrap.sh").read_text(encoding="utf-8")

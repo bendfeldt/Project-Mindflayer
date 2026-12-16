@@ -23,7 +23,7 @@ docs/decisions/0002-manifest-driven-distribution.md	decision	1.1.0	global	manage
 docs/decisions/0003-safe-artifact-ownership.md	decision	1.0.0	global	managed-file	linux,macos,windows
 docs/decisions/0004-composable-project-classification.md	decision	1.0.0	global	managed-file	linux,macos,windows
 config/technology-catalog.tsv	registry	1.0.0	global	managed-file	linux,macos,windows
-settings/claude/settings-global.json	setting	1.0.0	global:claude	managed-file	linux,macos,windows
+settings/claude/settings-global.json	setting	1.0.1	global:claude	managed-file	linux,macos,windows
 settings/claude/settings-terraform.json	setting	1.0.0	project:claude:terraform	managed-file	linux,macos,windows
 settings/claude/settings-databricks.json	setting	1.0.0	project:claude:databricks	managed-file	linux,macos,windows
 settings/claude/settings-fabric.json	setting	1.0.0	project:claude:fabric	managed-file	linux,macos,windows
