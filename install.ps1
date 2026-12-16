@@ -722,27 +722,25 @@ function Install-GlobalToolkit {
     Install-File -Source $manifestSource -Destination (Join-Path $toolkitHome 'manifest.tsv') -Label 'manifest.tsv'
     $manifest = $script:Manifest
 
+    # Every tool's artifacts are expected, so installing for one tool never
+    # removes what an earlier install set up for another.
     $expectedPaths = [Collections.Generic.List[string]]::new()
     $expectedPaths.Add((Join-Path $toolkitHome 'manifest.tsv'))
     $expectedPaths.Add((Join-Path $toolkitHome 'version'))
     foreach ($row in $manifest | Where-Object {
-        $_.Path -ne 'manifest.tsv' -and (Test-GlobalConsumerSelected $_.Consumers) -and (Test-PlatformMatch $_.Platforms)
+        $_.Path -ne 'manifest.tsv' -and $_.Consumers -match '(^|,)global(:|,|$)' -and (Test-PlatformMatch $_.Platforms)
     }) {
         $expectedPaths.Add((Get-GlobalDestination $row.Path))
     }
-    $consumerPaths = @{
-        claude = @((Join-Path $HOME '.claude/CLAUDE.md'), (Join-Path $HOME '.claude/settings.json'))
-        codex = @((Join-Path $HOME '.codex/AGENTS.md'))
-        gemini = @((Join-Path $HOME '.gemini/GEMINI.md'))
-        cursor = @((Join-Path $HOME '.cursor/rules.md'))
-        copilot = @((Join-Path $HOME '.copilot/copilot-instructions.md'))
-    }
-    foreach ($tool in $script:SelectedTools) { foreach ($path in $consumerPaths[$tool]) { $expectedPaths.Add($path) } }
+    foreach ($path in @(
+        '.claude/CLAUDE.md', '.claude/settings.json', '.codex/AGENTS.md',
+        '.gemini/GEMINI.md', '.cursor/rules.md', '.copilot/copilot-instructions.md'
+    )) { $expectedPaths.Add((Join-Path $HOME $path)) }
     $skillNames = @($manifest | Where-Object { $_.Type -eq 'skill' -and (Test-PlatformMatch $_.Platforms) } | ForEach-Object {
         $_.Path.Substring('skills/'.Length).Replace('/SKILL.md', '')
     })
-    foreach ($root in Get-SelectedSkillRoots global) {
-        foreach ($skillName in $skillNames) { $expectedPaths.Add((Join-Path $root $skillName)) }
+    foreach ($root in @('.claude/skills', '.agents/skills', '.copilot/skills')) {
+        foreach ($skillName in $skillNames) { $expectedPaths.Add((Join-Path $HOME "$root/$skillName")) }
     }
     Remove-ObsoleteOwnedArtifacts -ExpectedPaths $expectedPaths.ToArray()
 

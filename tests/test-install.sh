@@ -860,6 +860,13 @@ assert 'edited toolkit file replaced with force' cmp -s "$ROOT/docs/operating-st
 assert 'edited toolkit file backed up with force' test -n "$(find "$HOME/.ai-toolkit/docs" -name 'operating-standards.md.bak.*')"
 teardown
 
+setup
+run_install --global --tools gemini >/dev/null
+run_install --global --tools cursor >/dev/null
+assert 'another tool keeps its global guidance' test -f "$HOME/.gemini/GEMINI.md"
+assert 'another tool keeps its global templates' test -f "$HOME/.ai-toolkit/templates/gemini/settings.json"
+teardown
+
 printf '%s\n' '--- gitignore line endings and uninstall leftovers ---'
 setup
 printf 'node_modules/\nprivate.txt' > "$sandbox/project/.gitignore"

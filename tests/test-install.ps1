@@ -710,6 +710,10 @@ try {
         Assert-TextContains -Text ([IO.File]::ReadAllText($edited)) -Expected 'user note' -Message 'Edited document kept without force'
         Assert-Equal -Actual (@(Get-ChildItem -LiteralPath $toolkitHome -Recurse -Filter '*.bak.*' -Force).Count) -Expected 0 -Message 'Backups after an upgrade without force'
 
+        $other = Invoke-Installer -Arguments @('-Global', '-Tools', 'cursor', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
+        Assert-Success -Result $other -Message 'Install for another tool'
+        Assert-PathExists -Path $guidance -Message 'Another tool keeps its global files'
+        Assert-PathExists -Path (Join-Path $toolkitHome 'templates/gemini/settings.json') -Message 'Another tool keeps its global templates'
     }
 
     Invoke-Test -Name 'unterminated gitignore line survives a project install' -Test {
@@ -1184,6 +1188,9 @@ try {
             Assert-True `
                 -Condition (@(Get-ChildItem -LiteralPath (Join-Path $context.Home '.agents/skills') -Filter 'adr.bak.*' -Force).Count -eq 0) `
                 -Message 'Repeat global install replaced an unchanged junction'
+            $claudeOnly = Invoke-Installer -Arguments @('-Global', '-Tools', 'claude', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
+            Assert-Success -Result $claudeOnly -Message 'Global install for one tool'
+            Assert-JunctionTarget -Path (Join-Path $context.Home '.agents/skills/adr') -ExpectedTarget (Join-Path $context.Home '.ai-toolkit/skills/adr')
         }
 
         Invoke-Test -Name 'force replacement backs up user content' -Test {
