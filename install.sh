@@ -329,6 +329,13 @@ install_file() {
     if is_recorded "$destination"; then record_ownership "$destination" file "$(fingerprint "$destination")"; fi
     return 0
   fi
+  if [ "$(file_state "$destination" "$source")" = update ]; then
+    rm -f "$destination"
+    cp "$source" "$destination"
+    record_ownership "$destination" file "$(fingerprint "$destination")"
+    info " ~ $label (updated)"
+    return 0
+  fi
   if [ -e "$destination" ] || [ -L "$destination" ]; then
     if [ "$REPLACE" -ne 1 ]; then warn "preserved $label (use --force to replace)"; return 0; fi
     local backup; backup="$(backup_path "$destination")"

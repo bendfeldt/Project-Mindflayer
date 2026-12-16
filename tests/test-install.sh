@@ -839,6 +839,27 @@ assert 'sync --add records the selection in a CRLF file' grep -Fq -- '- **skills
 unset MINDFLAYER_HOME
 teardown
 
+printf '%s\n' '--- global upgrade without --force ---'
+setup
+old_bundle="$sandbox/old-bundle"
+copy_test_bundle "$old_bundle"
+for artifact in global/AGENTS.md docs/architecture.md docs/operating-standards.md; do
+  printf '\nold release\n' >> "$old_bundle/$artifact"
+done
+bash "$old_bundle/install.sh" --global --tools claude,gemini </dev/null >/dev/null
+printf 'user note\n' >> "$HOME/.ai-toolkit/docs/operating-standards.md"
+output="$(run_install --global --tools claude 2>&1)"
+assert 'unedited toolkit file updated without force' cmp -s "$ROOT/docs/architecture.md" "$HOME/.ai-toolkit/docs/architecture.md"
+assert 'unedited consumer guidance updated without force' cmp -s "$ROOT/global/AGENTS.md" "$HOME/.claude/CLAUDE.md"
+assert 'updated file recorded with its new fingerprint' grep -Fqx "$HOME/.claude/CLAUDE.md"$'\tfile\t'"$(checksum "$HOME/.claude/CLAUDE.md")" "$HOME/.ai-toolkit/managed.tsv"
+assert 'updating unedited files leaves no backups' test -z "$(find "$HOME" -name '*.bak.*')"
+assert 'edited toolkit file kept without force' contains "$HOME/.ai-toolkit/docs/operating-standards.md" 'user note'
+assert 'only the edited file reported as preserved' test "$(grep -c 'preserved' <<< "$output")" -eq 1
+run_install --global --tools claude --force >/dev/null 2>&1
+assert 'edited toolkit file replaced with force' cmp -s "$ROOT/docs/operating-standards.md" "$HOME/.ai-toolkit/docs/operating-standards.md"
+assert 'edited toolkit file backed up with force' test -n "$(find "$HOME/.ai-toolkit/docs" -name 'operating-standards.md.bak.*')"
+teardown
+
 printf '%s\n' '--- gitignore line endings and uninstall leftovers ---'
 setup
 printf 'node_modules/\nprivate.txt' > "$sandbox/project/.gitignore"

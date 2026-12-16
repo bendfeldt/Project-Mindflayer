@@ -309,6 +309,13 @@ function Install-File {
         }
     }
 
+    if ((Get-SkillFileState -Destination $Destination -Source $Source -Proof (Get-OwnedFileProof $Destination)) -eq 'update') {
+        Write-LfFile -Path $Destination -Content $sourceText
+        Set-OwnershipRecord -Path $Destination -Kind file -Proof (Get-CksumProof $Destination)
+        Write-Info " ~ $Label (updated)"
+        return
+    }
+
     if ($null -ne $existing) {
         if (-not $Force) {
             Write-WarningMessage "preserved $Label (use -Force to replace)"

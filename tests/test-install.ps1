@@ -684,6 +684,34 @@ try {
         }
     }
 
+    Invoke-Test -Name 'global upgrade updates unedited files and keeps edited files and other tools' -Test {
+        # Gemini and Cursor have no skill root, so no junctions are needed here.
+        $context = New-TestContext -Name 'portable global upgrade'
+        $bundle = Join-Path $context.Root 'old bundle'
+        foreach ($row in Get-ManifestRows) {
+            $target = Join-Path $bundle $row.Path
+            New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+            Copy-Item -LiteralPath (Join-Path $Root $row.Path) -Destination $target
+        }
+        foreach ($relativePath in @('global/AGENTS.md', 'docs/architecture.md', 'docs/operating-standards.md')) {
+            [IO.File]::AppendAllText((Join-Path $bundle $relativePath), "`nold release`n")
+        }
+        $old = Invoke-PowerShellFile -FilePath (Join-Path $bundle 'install.ps1') -Arguments @('-Global', '-Tools', 'gemini', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
+        Assert-Success -Result $old -Message 'Old release install'
+        $toolkitHome = Join-Path $context.Home '.ai-toolkit'
+        $edited = Join-Path $toolkitHome 'docs/operating-standards.md'
+        [IO.File]::AppendAllText($edited, "user note`n")
+
+        $upgrade = Invoke-Installer -Arguments @('-Global', '-Tools', 'gemini', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
+        Assert-Success -Result $upgrade -Message 'Upgrade without force'
+        $guidance = Join-Path $context.Home '.gemini/GEMINI.md'
+        Assert-True -Condition (-not [IO.File]::ReadAllText($guidance).Contains('old release')) -Message 'Unedited guidance updated without force'
+        Assert-True -Condition (-not [IO.File]::ReadAllText((Join-Path $toolkitHome 'docs/architecture.md')).Contains('old release')) -Message 'Unedited document updated without force'
+        Assert-TextContains -Text ([IO.File]::ReadAllText($edited)) -Expected 'user note' -Message 'Edited document kept without force'
+        Assert-Equal -Actual (@(Get-ChildItem -LiteralPath $toolkitHome -Recurse -Filter '*.bak.*' -Force).Count) -Expected 0 -Message 'Backups after an upgrade without force'
+
+    }
+
     Invoke-Test -Name 'unterminated gitignore line survives a project install' -Test {
         $context = New-TestContext -Name 'portable gitignore'
         $ignore = Join-Path $context.Project '.gitignore'
