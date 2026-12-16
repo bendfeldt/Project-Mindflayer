@@ -1,5 +1,5 @@
 # path	type	version	consumers	ownership	platforms
-manifest.tsv	manifest	1.8.1	global	managed-file	linux,macos,windows
+manifest.tsv	manifest	1.9.0	global	managed-file	linux,macos,windows
 bootstrap.sh	script	3.10.0	global	managed-file	linux,macos
 bootstrap.ps1	script	3.10.0	global	managed-file	windows
 install.sh	script	3.10.0	global	managed-file	linux,macos
@@ -73,7 +73,7 @@ skills/kimball-model/references/modeling.md	skill-resource	2.0.0	global,project:
 skills/pr-review/SKILL.md	skill	1.0.0	global,project:skills	managed-tree	linux,macos,windows
 skills/pr-review/agents/openai.yaml	skill-resource	1.0.0	global,project:skills	managed-tree	linux,macos,windows
 skills/pr-review/references/comment-style.md	skill-resource	1.0.0	global,project:skills	managed-tree	linux,macos,windows
-skills/pr-review/references/providers.md	skill-resource	1.0.0	global,project:skills	managed-tree	linux,macos,windows
+skills/pr-review/references/providers.md	skill-resource	1.0.1	global,project:skills	managed-tree	linux,macos,windows
 skills/promote-adr/SKILL.md	skill	2.0.0	global,project:skills	managed-tree	linux,macos,windows
 skills/promote-adr/agents/openai.yaml	skill-resource	2.0.0	global,project:skills	managed-tree	linux,macos,windows
 skills/promote-adr/references/promotion.md	skill-resource	2.0.0	global,project:skills	managed-tree	linux,macos,windows

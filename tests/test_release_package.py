@@ -352,6 +352,14 @@ exit [int]$env:FAKE_INSTALLER_EXIT
             self.assertNotIn("cosign verify-blob", content, documentation_path)
             self.assertNotIn("verified-release-directory", content, documentation_path)
 
+    def test_review_diff_recipe_uses_named_refs(self) -> None:
+        # FETCH_HEAD names the first fetched ref, so with two refs it is the base.
+        recipe = (ROOT / "skills/pr-review/references/providers.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("FETCH_HEAD", recipe)
+        self.assertIn('"+pull/<PR>/head:refs/pr-review/head"', recipe)
+
     def test_bootstrap_versions_and_verification_policy(self) -> None:
         bash = (ROOT / "bootstrap.sh").read_text(encoding="utf-8")
         powershell = (ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
