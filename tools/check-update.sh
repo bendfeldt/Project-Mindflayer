@@ -18,5 +18,6 @@ latest="$(printf '%s' "$response" | sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\
 printf 'Installed: %s\nLatest:    %s\n' "${installed#v}" "${latest#v}"
 if [ "${installed#v}" != "${latest#v}" ]; then
   printf 'Update with an explicit tool list:\n'
-  printf '  ~/.ai-toolkit/install.sh --global --tools <tools> --force\n'
+  printf "  curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/bendfeldt/Project-Mindflayer/releases/latest/download/bootstrap.sh | bash -s -- --global --tools <tools>\n"
+  printf 'Files you edited are kept; add --force to back them up and replace them.\n'
 fi

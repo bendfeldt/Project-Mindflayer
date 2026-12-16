@@ -356,6 +356,12 @@ exit [int]$env:FAKE_INSTALLER_EXIT
             self.assertNotIn("cosign verify-blob", content, documentation_path)
             self.assertNotIn("verified-release-directory", content, documentation_path)
 
+    def test_no_shipped_file_names_an_installed_installer(self) -> None:
+        # The installer runs from a release bundle only; it is never installed.
+        for row in PACKAGE_RELEASE.parse_manifest(ROOT / "manifest.tsv"):
+            content = (ROOT / row.path).read_text(encoding="utf-8")
+            self.assertNotRegex(content, r"\.ai-toolkit/install\.(?:sh|ps1)", row.path)
+
     def test_review_diff_recipe_uses_named_refs(self) -> None:
         # FETCH_HEAD names the first fetched ref, so with two refs it is the base.
         recipe = (ROOT / "skills/pr-review/references/providers.md").read_text(

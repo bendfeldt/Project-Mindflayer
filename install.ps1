@@ -399,7 +399,7 @@ function Read-Manifest {
     param([Parameter(Mandatory)][string]$Path)
     $allowedTypes = @('baseline', 'decision', 'document', 'license', 'manifest', 'registry', 'script', 'setting', 'shim', 'skill', 'skill-resource', 'template')
     $allowedOwnership = @('managed-file', 'managed-tree')
-    $allowedConsumers = @('global', 'global:claude', 'global:codex', 'global:copilot', 'global:cursor', 'global:gemini', 'project', 'project:claude', 'project:claude:databricks', 'project:claude:fabric', 'project:claude:terraform', 'project:gemini', 'project:skills')
+    $allowedConsumers = @('bundle', 'global', 'global:claude', 'global:codex', 'global:copilot', 'global:cursor', 'global:gemini', 'project', 'project:claude', 'project:claude:databricks', 'project:claude:fabric', 'project:claude:terraform', 'project:gemini', 'project:skills')
     $seenPaths = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $rows = foreach ($line in [System.IO.File]::ReadAllLines($Path, [System.Text.Encoding]::UTF8)) {
         if (-not $line -or $line.StartsWith('#')) { continue }
@@ -478,7 +478,7 @@ function Get-GlobalDestination {
     $path = ConvertTo-NativeScriptPath $ManifestPath
     $toolkitHome = Join-Path $HOME '.ai-toolkit'
     switch -Regex ($path) {
-        '^(bootstrap|install)\.(sh|ps1)$' { return Join-Path $toolkitHome $path }
+        '^bootstrap\.(sh|ps1)$' { return Join-Path $toolkitHome $path }
         '^(README\.md|how-to-guide\.md|LICENSE)$' { return Join-Path (Join-Path $toolkitHome 'docs') $path }
         '^global/AGENTS\.md$' { return Join-Path $toolkitHome 'AGENTS.md' }
         '^(CLAUDE\.md|GEMINI\.md)$' { return Join-Path (Join-Path $toolkitHome 'templates') $path }

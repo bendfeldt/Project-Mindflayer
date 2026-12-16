@@ -56,7 +56,7 @@ validate_manifest() {
       if ($3 !~ /^[0-9]+\.[0-9]+\.[0-9]+$/ || invalid_list($4)) exit 2
       consumer_count = split($4, consumers, ",")
       for (consumer_index = 1; consumer_index <= consumer_count; consumer_index++) {
-        if (consumers[consumer_index] !~ /^(global|project|project:skills|global:(claude|codex|gemini|cursor|copilot)|project:(claude|gemini)|project:claude:(terraform|databricks|fabric))$/) exit 2
+        if (consumers[consumer_index] !~ /^(bundle|global|project|project:skills|global:(claude|codex|gemini|cursor|copilot)|project:(claude|gemini)|project:claude:(terraform|databricks|fabric))$/) exit 2
       }
       if ($5 !~ /^(managed-file|managed-tree)$/ || invalid_list($6)) exit 2
       platform_count = split($6, platforms, ",")

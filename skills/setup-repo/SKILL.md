@@ -39,10 +39,6 @@ On Windows, preview the equivalent native PowerShell command:
 & ([scriptblock]::Create((Invoke-RestMethod 'https://github.com/bendfeldt/Project-Mindflayer/releases/latest/download/bootstrap.ps1'))) -Project -Tools <comma-separated-tools> -ProjectTypes <comma-separated-project-types> -Technologies <comma-separated-technologies> -Client '<client>' [-Prefix <prefix>] -Skills <all|none|comma-separated-skills>
 ```
 
-When the toolkit is already installed globally, preview the installed installer
-instead: `~/.ai-toolkit/install.sh` on Linux/macOS or `~/.ai-toolkit/install.ps1`
-on Windows, with the same flags.
-
 5. Run it in the target repository and report only tool-conditional artifacts actually created.
    Exit status 2 means the install finished but files with local changes were
    kept: relay the **Migration required** list and the diffs to the user, and

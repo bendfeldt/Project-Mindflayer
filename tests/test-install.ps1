@@ -699,6 +699,7 @@ try {
         $old = Invoke-PowerShellFile -FilePath (Join-Path $bundle 'install.ps1') -Arguments @('-Global', '-Tools', 'gemini', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
         Assert-Success -Result $old -Message 'Old release install'
         $toolkitHome = Join-Path $context.Home '.ai-toolkit'
+        Assert-PathNotExists -Path (Join-Path $toolkitHome 'install.ps1') -Message 'Installer stays in the release bundle'
         $edited = Join-Path $toolkitHome 'docs/operating-standards.md'
         [IO.File]::AppendAllText($edited, "user note`n")
 
@@ -1164,7 +1165,7 @@ try {
             foreach ($row in $manifestRows | Where-Object { (Test-IsGlobalManifestRow $_) -and -not (Test-PlatformMatch -Row $_ -Platform windows) }) {
                 Assert-PathNotExists -Path (Get-ExpectedGlobalPath -HomePath $context.Home -ManifestPath $row.Path) -Message "Non-Windows global manifest artifact $($row.Path)"
             }
-        Assert-PathNotExists -Path (Join-Path $context.Home '.ai-toolkit/install.sh') -Message 'Bash installer excluded from Windows install'
+        Assert-PathNotExists -Path (Join-Path $context.Home '.ai-toolkit/install.ps1') -Message 'Installer stays in the release bundle'
         Assert-PathNotExists -Path (Join-Path $context.Home '.ai-toolkit/bootstrap.sh') -Message 'Bash bootstrap excluded from Windows install'
             foreach ($relativePath in @('.claude/CLAUDE.md', '.codex/AGENTS.md', '.gemini/GEMINI.md', '.cursor/rules.md', '.copilot/copilot-instructions.md')) {
                 Assert-PathExists -Path (Join-Path $context.Home $relativePath) -Message 'Global consumer artifact'
@@ -1318,7 +1319,7 @@ try {
 
             $syncGlobal = Invoke-PowerShellFile -FilePath (Join-Path $Root 'tools/sync-global.ps1') -WorkingDirectory $context.Project -HomePath $context.Home
             Assert-Success -Result $syncGlobal -Message 'Global sync guidance'
-            Assert-TextContains -Text $syncGlobal.StandardOutput -Expected '-Tools <explicit-list> -Force' -Message 'Global sync explicit replacement guidance'
+            Assert-TextContains -Text $syncGlobal.StandardOutput -Expected '-Global -Tools <tools>' -Message 'Global sync explicit tool guidance'
         }
 
         Invoke-Test -Name 'update wrapper reports current and available versions' -Test {
@@ -1342,6 +1343,9 @@ exit `$LASTEXITCODE
                 Assert-Success -Result $result -Message "Update wrapper for $latest"
             Assert-TextContains -Text $result.StandardOutput -Expected 'Installed: 3.6.0' -Message 'Installed version output'
                 Assert-TextContains -Text $result.StandardOutput -Expected "Latest: $($latest.TrimStart('v'))" -Message 'Latest version output'
+                if ($latest -eq 'v9.0.0') {
+                    Assert-TextContains -Text $result.StandardOutput -Expected "releases/latest/download/bootstrap.ps1'))) -Global -Tools <tools>" -Message 'Update command'
+                }
             }
         }
 

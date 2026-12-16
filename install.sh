@@ -392,7 +392,7 @@ validate_manifest() {
       if (invalid_list($4)) exit 2
       consumer_count = split($4, consumers, ",")
       for (consumer_index = 1; consumer_index <= consumer_count; consumer_index++) {
-        if (consumers[consumer_index] !~ /^(global|project|project:skills|global:(claude|codex|gemini|cursor|copilot)|project:(claude|gemini)|project:claude:(terraform|databricks|fabric))$/) exit 2
+        if (consumers[consumer_index] !~ /^(bundle|global|project|project:skills|global:(claude|codex|gemini|cursor|copilot)|project:(claude|gemini)|project:claude:(terraform|databricks|fabric))$/) exit 2
       }
       if ($5 !~ /^(managed-file|managed-tree)$/) exit 2
       if (invalid_list($6)) exit 2
@@ -529,7 +529,7 @@ selected_skill_roots() {
 global_destination() {
   local path="$1"
   case "$path" in
-    bootstrap.sh|bootstrap.ps1|install.sh|install.ps1) printf '%s/.ai-toolkit/%s' "$HOME" "$path" ;;
+    bootstrap.sh|bootstrap.ps1) printf '%s/.ai-toolkit/%s' "$HOME" "$path" ;;
     README.md|how-to-guide.md|LICENSE) printf '%s/.ai-toolkit/docs/%s' "$HOME" "$path" ;;
     global/AGENTS.md) printf '%s/.ai-toolkit/AGENTS.md' "$HOME" ;;
     CLAUDE.md|GEMINI.md) printf '%s/.ai-toolkit/templates/%s' "$HOME" "$path" ;;

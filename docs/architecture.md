@@ -52,7 +52,7 @@ Each managed skill file is classified by comparing it with the release and with 
 | `path` | Repository-relative source path |
 | `type` | Artifact class such as baseline, template, skill, resource, setting, or script |
 | `version` | Artifact lifecycle version |
-| `consumers` | Comma-separated installation scopes or capabilities |
+| `consumers` | Comma-separated installation scopes or capabilities; `bundle` marks an artifact that ships in release archives but is never installed |
 | `ownership` | Uninstall ownership class |
 | `platforms` | Explicit comma-separated subset of `linux`, `macos`, and `windows` |
 
