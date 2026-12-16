@@ -23,7 +23,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$script:Version = '3.9.0'
+$script:Version = '3.10.0'
 $script:CosignVersion = '2.4.1'
 $script:Repository = 'bendfeldt/Project-Mindflayer'
 $script:StagingDirectory = Join-Path ([IO.Path]::GetTempPath()) "project-mindflayer-$([guid]::NewGuid().ToString('N'))"

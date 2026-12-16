@@ -1,9 +1,9 @@
 # path	type	version	consumers	ownership	platforms
-manifest.tsv	manifest	1.8.0	global	managed-file	linux,macos,windows
-bootstrap.sh	script	3.9.0	global	managed-file	linux,macos
-bootstrap.ps1	script	3.9.0	global	managed-file	windows
-install.sh	script	3.9.0	global	managed-file	linux,macos
-install.ps1	script	3.9.0	global	managed-file	windows
+manifest.tsv	manifest	1.8.1	global	managed-file	linux,macos,windows
+bootstrap.sh	script	3.10.0	global	managed-file	linux,macos
+bootstrap.ps1	script	3.10.0	global	managed-file	windows
+install.sh	script	3.10.0	global	managed-file	linux,macos
+install.ps1	script	3.10.0	global	managed-file	windows
 README.md	document	3.8.1	global	managed-file	linux,macos,windows
 how-to-guide.md	document	3.7.2	global	managed-file	linux,macos,windows
 LICENSE	license	1.0.0	global	managed-file	linux,macos,windows
@@ -15,7 +15,7 @@ GEMINI.md	shim	1.0.0	global:gemini,project:gemini	managed-file	linux,macos,windo
 docs/architecture.md	document	3.8.2	global	managed-file	linux,macos,windows
 docs/consumer-extensions.md	document	1.1.0	global	managed-file	linux,macos,windows
 docs/operating-standards.md	document	1.0.0	global	managed-file	linux,macos,windows
-docs/system-requirements.md	document	1.5.2	global	managed-file	linux,macos,windows
+docs/system-requirements.md	document	1.5.3	global	managed-file	linux,macos,windows
 docs/terraform-patterns.md	document	2.0.0	global	managed-file	linux,macos,windows
 docs/kimball-reference.md	document	2.0.0	global	managed-file	linux,macos,windows
 docs/decisions/0001-universal-agents-guidance.md	decision	1.2.0	global	managed-file	linux,macos,windows
