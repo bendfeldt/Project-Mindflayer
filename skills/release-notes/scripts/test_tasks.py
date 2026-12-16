@@ -397,6 +397,44 @@ def test_contributions() -> None:
         ], got
 
 
+def test_contributions_skip_work_already_in_base() -> None:
+    with tempfile.TemporaryDirectory() as directory:
+        repository = Path(directory)
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repository, check=True)
+        subprocess.run(["git", "config", "core.autocrlf", "false"], cwd=repository, check=True)
+        write(repository, "f.txt", "".join(f"{n}\n" for n in range(40)))
+        git_as(repository, "base@x", "add", "-A")
+        git_as(repository, "base@x", "commit", "-qm", "base")
+        git_as(repository, "base@x", "branch", "rel")
+
+        def change(branch: str, first: int, lines: int, message: str) -> None:
+            """Replace `lines` lines from `first` on, far apart so merges never conflict."""
+            git_as(repository, "dev@x", "switch", "-q", branch)
+            text = (repository / "f.txt").read_text().split("\n")
+            text[first:first + lines] = [f"{message} {n}" for n in range(lines)]
+            write(repository, "f.txt", "\n".join(text))
+            git_as(repository, "dev@x", "commit", "-qam", message)
+
+        def merge(into: str, branch: str, message: str) -> None:
+            git_as(repository, "dev@x", "switch", "-q", into)
+            git_as(repository, "dev@x", "merge", "-q", "--no-ff", branch, "-m", message)
+
+        # Released work reaches the release branch through a plain merge of main.
+        change("rel", 0, 1, "Merged PR 10: release work")
+        change("main", 10, 10, "Merged PR 5: already released")
+        merge("rel", "main", "Merge branch 'main' into rel")
+        # A feature branch that merged main itself brings only its own lines.
+        git_as(repository, "dev@x", "branch", "feature", "rel")
+        change("feature", 25, 2, "feature work")
+        change("main", 32, 5, "Merged PR 6: released later")
+        merge("feature", "main", "Merge branch 'main' into feature")
+        merge("rel", "feature", "Merged PR 11: feature")
+
+        git = Git(repository, "main", "rel", Conventions())
+        got = [(item.get("pr"), item["lines"]) for item in git.contributions("f.txt")]
+        assert got == [("11", 4), ("10", 2)], got
+
+
 class IdentityProvider(Provider):
     def __init__(self, authors: dict[str, str | None]) -> None:
         self.authors = authors
@@ -1121,6 +1159,7 @@ def main() -> int:
         test_ado_child_payload,
         test_id_free_evidence_discovery,
         test_contributions,
+        test_contributions_skip_work_already_in_base,
         test_choose_assignee,
         test_assignment_plan,
         test_publish_assigns,
