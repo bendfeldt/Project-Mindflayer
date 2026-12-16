@@ -846,7 +846,20 @@ chmod 644 "$sandbox/project/.gitignore"
 (cd "$sandbox/project" && run_install --project --tools claude --project-types infrastructure --technologies python --client Client --skills adr) >/dev/null
 assert 'unterminated gitignore line kept intact' grep -Fqx 'private.txt' "$sandbox/project/.gitignore"
 assert 'toolkit gitignore line on its own line' grep -Fqx '.claude/settings.local.json' "$sandbox/project/.gitignore"
+(cd "$sandbox/project" && bash "$ROOT/tools/uninstall.sh" --project --confirm) >/dev/null
+assert 'uninstall keeps gitignore permissions' test -n "$(find "$sandbox/project/.gitignore" -perm 644)"
+run_install --global --tools claude >/dev/null
+rm "$HOME/.claude/skills/adr"
+bash "$ROOT/tools/uninstall.sh" --global --confirm >/dev/null
+assert 'deleted link does not block uninstall' test ! -e "$HOME/.ai-toolkit"
+run_install --global --tools claude >/dev/null
+rm "$HOME/.claude/skills/adr"
+ln -s "$sandbox/project" "$HOME/.claude/skills/adr"
+bash "$ROOT/tools/uninstall.sh" --global --confirm >/dev/null
+assert 'redirected link preserved' test "$(readlink "$HOME/.claude/skills/adr")" = "$sandbox/project"
+assert 'redirected link keeps the ownership record' test -f "$HOME/.ai-toolkit/managed.tsv"
 teardown
+
 printf '%s\n' '--- template check ---'
 for template in AGENTS.md AGENTS-composable.md; do
   setup

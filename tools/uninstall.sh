@@ -110,7 +110,8 @@ remove_recorded() {
     [ -f "$path" ] || return 0
     if [ "$CONFIRM" -eq 1 ]; then
       temporary="$(mktemp "${path}.mindflayer.tmp.XXXXXX")"
-      chmod 600 "$temporary"
+      # Keep the user's file permissions; mktemp alone would leave 600.
+      cp -p "$path" "$temporary"
       awk -v value="$proof" '$0 != value {print}' "$path" > "$temporary"
       mv "$temporary" "$path"
       [ -s "$path" ] || rm -f "$path"
@@ -129,6 +130,7 @@ remove_recorded() {
     if [ "$CONFIRM" -eq 1 ]; then rmdir "$path"; printf ' removed: %s\n' "$path"; else printf ' would remove: %s\n' "$path"; fi
     REMOVED=$((REMOVED + 1)); return
   elif [ "$kind" = symlink ]; then
+    [ -e "$path" ] || [ -L "$path" ] || return 0
     if [ ! -L "$path" ] || [ "$(readlink "$path")" != "$proof" ]; then
       printf ' preserve: %s (symlink target changed)\n' "$path"; PRESERVED=$((PRESERVED + 1)); return
     fi
