@@ -36,6 +36,7 @@ ARTIFACT_TYPES = frozenset(
 OWNERSHIP_CLASSES = frozenset({"managed-file", "managed-tree"})
 CONSUMERS = frozenset(
     {
+        "bundle",
         "global",
         "global:claude",
         "global:codex",

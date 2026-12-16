@@ -309,6 +309,13 @@ function Install-File {
         }
     }
 
+    if ((Get-SkillFileState -Destination $Destination -Source $Source -Proof (Get-OwnedFileProof $Destination)) -eq 'update') {
+        Write-LfFile -Path $Destination -Content $sourceText
+        Set-OwnershipRecord -Path $Destination -Kind file -Proof (Get-CksumProof $Destination)
+        Write-Info " ~ $Label (updated)"
+        return
+    }
+
     if ($null -ne $existing) {
         if (-not $Force) {
             Write-WarningMessage "preserved $Label (use -Force to replace)"
@@ -392,7 +399,7 @@ function Read-Manifest {
     param([Parameter(Mandatory)][string]$Path)
     $allowedTypes = @('baseline', 'decision', 'document', 'license', 'manifest', 'registry', 'script', 'setting', 'shim', 'skill', 'skill-resource', 'template')
     $allowedOwnership = @('managed-file', 'managed-tree')
-    $allowedConsumers = @('global', 'global:claude', 'global:codex', 'global:copilot', 'global:cursor', 'global:gemini', 'project', 'project:claude', 'project:claude:databricks', 'project:claude:fabric', 'project:claude:terraform', 'project:gemini', 'project:skills')
+    $allowedConsumers = @('bundle', 'global', 'global:claude', 'global:codex', 'global:copilot', 'global:cursor', 'global:gemini', 'project', 'project:claude', 'project:claude:databricks', 'project:claude:fabric', 'project:claude:terraform', 'project:gemini', 'project:skills')
     $seenPaths = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $rows = foreach ($line in [System.IO.File]::ReadAllLines($Path, [System.Text.Encoding]::UTF8)) {
         if (-not $line -or $line.StartsWith('#')) { continue }
@@ -471,7 +478,7 @@ function Get-GlobalDestination {
     $path = ConvertTo-NativeScriptPath $ManifestPath
     $toolkitHome = Join-Path $HOME '.ai-toolkit'
     switch -Regex ($path) {
-        '^(bootstrap|install)\.(sh|ps1)$' { return Join-Path $toolkitHome $path }
+        '^bootstrap\.(sh|ps1)$' { return Join-Path $toolkitHome $path }
         '^(README\.md|how-to-guide\.md|LICENSE)$' { return Join-Path (Join-Path $toolkitHome 'docs') $path }
         '^global/AGENTS\.md$' { return Join-Path $toolkitHome 'AGENTS.md' }
         '^(CLAUDE\.md|GEMINI\.md)$' { return Join-Path (Join-Path $toolkitHome 'templates') $path }
@@ -715,27 +722,25 @@ function Install-GlobalToolkit {
     Install-File -Source $manifestSource -Destination (Join-Path $toolkitHome 'manifest.tsv') -Label 'manifest.tsv'
     $manifest = $script:Manifest
 
+    # Every tool's artifacts are expected, so installing for one tool never
+    # removes what an earlier install set up for another.
     $expectedPaths = [Collections.Generic.List[string]]::new()
     $expectedPaths.Add((Join-Path $toolkitHome 'manifest.tsv'))
     $expectedPaths.Add((Join-Path $toolkitHome 'version'))
     foreach ($row in $manifest | Where-Object {
-        $_.Path -ne 'manifest.tsv' -and (Test-GlobalConsumerSelected $_.Consumers) -and (Test-PlatformMatch $_.Platforms)
+        $_.Path -ne 'manifest.tsv' -and $_.Consumers -match '(^|,)global(:|,|$)' -and (Test-PlatformMatch $_.Platforms)
     }) {
         $expectedPaths.Add((Get-GlobalDestination $row.Path))
     }
-    $consumerPaths = @{
-        claude = @((Join-Path $HOME '.claude/CLAUDE.md'), (Join-Path $HOME '.claude/settings.json'))
-        codex = @((Join-Path $HOME '.codex/AGENTS.md'))
-        gemini = @((Join-Path $HOME '.gemini/GEMINI.md'))
-        cursor = @((Join-Path $HOME '.cursor/rules.md'))
-        copilot = @((Join-Path $HOME '.copilot/copilot-instructions.md'))
-    }
-    foreach ($tool in $script:SelectedTools) { foreach ($path in $consumerPaths[$tool]) { $expectedPaths.Add($path) } }
+    foreach ($path in @(
+        '.claude/CLAUDE.md', '.claude/settings.json', '.codex/AGENTS.md',
+        '.gemini/GEMINI.md', '.cursor/rules.md', '.copilot/copilot-instructions.md'
+    )) { $expectedPaths.Add((Join-Path $HOME $path)) }
     $skillNames = @($manifest | Where-Object { $_.Type -eq 'skill' -and (Test-PlatformMatch $_.Platforms) } | ForEach-Object {
         $_.Path.Substring('skills/'.Length).Replace('/SKILL.md', '')
     })
-    foreach ($root in Get-SelectedSkillRoots global) {
-        foreach ($skillName in $skillNames) { $expectedPaths.Add((Join-Path $root $skillName)) }
+    foreach ($root in @('.claude/skills', '.agents/skills', '.copilot/skills')) {
+        foreach ($skillName in $skillNames) { $expectedPaths.Add((Join-Path $HOME "$root/$skillName")) }
     }
     Remove-ObsoleteOwnedArtifacts -ExpectedPaths $expectedPaths.ToArray()
 

@@ -151,7 +151,7 @@ function Get-ManifestRows {
     $seenPaths = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $allowedTypes = @('baseline', 'decision', 'document', 'license', 'manifest', 'registry', 'script', 'setting', 'shim', 'skill', 'skill-resource', 'template')
     $allowedOwnership = @('managed-file', 'managed-tree')
-    $allowedConsumers = @('global', 'global:claude', 'global:codex', 'global:copilot', 'global:cursor', 'global:gemini', 'project', 'project:claude', 'project:claude:databricks', 'project:claude:fabric', 'project:claude:terraform', 'project:gemini', 'project:skills')
+    $allowedConsumers = @('bundle', 'global', 'global:claude', 'global:codex', 'global:copilot', 'global:cursor', 'global:gemini', 'project', 'project:claude', 'project:claude:databricks', 'project:claude:fabric', 'project:claude:terraform', 'project:gemini', 'project:skills')
     foreach ($line in [IO.File]::ReadAllLines($ManifestPath, [Text.Encoding]::UTF8)) {
         if (-not $line -or $line.StartsWith('#')) { continue }
         $fields = $line.Split("`t")

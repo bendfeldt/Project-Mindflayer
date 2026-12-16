@@ -33,11 +33,12 @@ Line numbers are file line numbers on that side, not diff positions.
 ```bash
 gh pr view <PR> --repo <owner>/<repo> \
     --json number,url,baseRefName,headRefName,headRefOid
-git fetch origin <baseRefName> "pull/<PR>/head"
-git diff "$(git merge-base origin/<baseRefName> FETCH_HEAD)" FETCH_HEAD
+git fetch origin "+<baseRefName>:refs/pr-review/base" "+pull/<PR>/head:refs/pr-review/head"
+git diff "$(git merge-base refs/pr-review/base refs/pr-review/head)" refs/pr-review/head
 ```
 
-`pull/<PR>/head` also works for PRs from forks.
+`pull/<PR>/head` also works for PRs from forks. The `+` replaces refs left from an
+earlier review. Delete `refs/pr-review/*` when the review is done.
 
 Post all approved comments as one review. `review.json`:
 
@@ -67,7 +68,7 @@ re-anchor or drop that comment, never post it as a general comment instead.
 az repos pr show --id <PR> --org https://dev.azure.com/<org> -o json
 # -> repository.id, repository.project.name, sourceRefName, targetRefName,
 #    lastMergeSourceCommit.commitId (the head SHA for drift checks)
-git fetch origin "<targetRefName>:refs/pr-review/base" "<sourceRefName>:refs/pr-review/head"
+git fetch origin "+<targetRefName>:refs/pr-review/base" "+<sourceRefName>:refs/pr-review/head"
 git diff "$(git merge-base refs/pr-review/base refs/pr-review/head)" refs/pr-review/head
 ```
 

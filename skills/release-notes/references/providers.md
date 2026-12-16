@@ -177,6 +177,7 @@ Each Task or sub-issue goes to the developer who changed the most lines (added p
 
 - **Credit for PRs:** a PR merge or squash commit on the first-parent history counts its whole diff for the PR author.
 - **Branch syncs:** a merge that brings in other PR merges, such as a dev-to-release sync, is opened up, so the inner PRs get the credit instead.
+- **Already released work:** lines that a merge brings in from the base branch, such as `main` merged into the release branch, count for nobody.
 - **Direct commits:** a commit without a PR counts for its commit author.
 - **Ties:** a tie goes to the developer whose change merged last.
 

@@ -666,6 +666,64 @@ try {
         Assert-Success -Result $current -Message 'Current template schema'
         Assert-TextContains -Text $current.StandardOutput -Expected 'Installed schema:' -Message 'Bash-compatible installed label'
         Assert-TextContains -Text $current.StandardOutput -Expected 'Current schema:' -Message 'Bash-compatible current label'
+
+        foreach ($template in @('AGENTS.md', 'AGENTS-composable.md')) {
+            $templateText = [IO.File]::ReadAllText((Join-Path $Root "templates/$template"))
+            foreach ($case in @(
+                @{ Text = $templateText; ExitCode = 0; Label = 'Current' },
+                @{ Text = ($templateText -replace '(template: AGENTS \| version: )\S+', '${1}0.0.1'); ExitCode = 1; Label = 'Outdated' }
+            )) {
+                [IO.File]::WriteAllText($plainAgents, $case.Text, [Text.UTF8Encoding]::new($false))
+                $checked = Invoke-PowerShellFile `
+                    -FilePath (Join-Path $Root 'tools/check-template-update.ps1') `
+                    -WorkingDirectory $context.Project `
+                    -HomePath $context.Home `
+                    -Environment @{ MINDFlAYER_HOME = $Root }
+                Assert-Equal -Actual $checked.ExitCode -Expected $case.ExitCode -Message "$($case.Label) template $template"
+            }
+        }
+    }
+
+    Invoke-Test -Name 'global upgrade updates unedited files and keeps edited files and other tools' -Test {
+        # Gemini and Cursor have no skill root, so no junctions are needed here.
+        $context = New-TestContext -Name 'portable global upgrade'
+        $bundle = Join-Path $context.Root 'old bundle'
+        foreach ($row in Get-ManifestRows) {
+            $target = Join-Path $bundle $row.Path
+            New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+            Copy-Item -LiteralPath (Join-Path $Root $row.Path) -Destination $target
+        }
+        foreach ($relativePath in @('global/AGENTS.md', 'docs/architecture.md', 'docs/operating-standards.md')) {
+            [IO.File]::AppendAllText((Join-Path $bundle $relativePath), "`nold release`n")
+        }
+        $old = Invoke-PowerShellFile -FilePath (Join-Path $bundle 'install.ps1') -Arguments @('-Global', '-Tools', 'gemini', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
+        Assert-Success -Result $old -Message 'Old release install'
+        $toolkitHome = Join-Path $context.Home '.ai-toolkit'
+        Assert-PathNotExists -Path (Join-Path $toolkitHome 'install.ps1') -Message 'Installer stays in the release bundle'
+        $edited = Join-Path $toolkitHome 'docs/operating-standards.md'
+        [IO.File]::AppendAllText($edited, "user note`n")
+
+        $upgrade = Invoke-Installer -Arguments @('-Global', '-Tools', 'gemini', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
+        Assert-Success -Result $upgrade -Message 'Upgrade without force'
+        $guidance = Join-Path $context.Home '.gemini/GEMINI.md'
+        Assert-True -Condition (-not [IO.File]::ReadAllText($guidance).Contains('old release')) -Message 'Unedited guidance updated without force'
+        Assert-True -Condition (-not [IO.File]::ReadAllText((Join-Path $toolkitHome 'docs/architecture.md')).Contains('old release')) -Message 'Unedited document updated without force'
+        Assert-TextContains -Text ([IO.File]::ReadAllText($edited)) -Expected 'user note' -Message 'Edited document kept without force'
+        Assert-Equal -Actual (@(Get-ChildItem -LiteralPath $toolkitHome -Recurse -Filter '*.bak.*' -Force).Count) -Expected 0 -Message 'Backups after an upgrade without force'
+
+        $other = Invoke-Installer -Arguments @('-Global', '-Tools', 'cursor', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
+        Assert-Success -Result $other -Message 'Install for another tool'
+        Assert-PathExists -Path $guidance -Message 'Another tool keeps its global files'
+        Assert-PathExists -Path (Join-Path $toolkitHome 'templates/gemini/settings.json') -Message 'Another tool keeps its global templates'
+    }
+
+    Invoke-Test -Name 'unterminated gitignore line survives a project install' -Test {
+        $context = New-TestContext -Name 'portable gitignore'
+        $ignore = Join-Path $context.Project '.gitignore'
+        [IO.File]::WriteAllText($ignore, "node_modules/`nprivate.txt", [Text.UTF8Encoding]::new($false))
+        $result = Invoke-Installer -Arguments @('-Project', '-Tools', 'gemini', '-ProjectTypes', 'infrastructure', '-Technologies', 'python', '-Client', 'Client', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
+        Assert-Success -Result $result -Message 'Project install'
+        Assert-True -Condition ([IO.File]::ReadAllLines($ignore) -ccontains 'private.txt') -Message 'Last user ignore rule kept intact'
     }
 
     Invoke-Test -Name 'manifest validation fails before target writes' -Test {
@@ -1107,7 +1165,7 @@ try {
             foreach ($row in $manifestRows | Where-Object { (Test-IsGlobalManifestRow $_) -and -not (Test-PlatformMatch -Row $_ -Platform windows) }) {
                 Assert-PathNotExists -Path (Get-ExpectedGlobalPath -HomePath $context.Home -ManifestPath $row.Path) -Message "Non-Windows global manifest artifact $($row.Path)"
             }
-        Assert-PathNotExists -Path (Join-Path $context.Home '.ai-toolkit/install.sh') -Message 'Bash installer excluded from Windows install'
+        Assert-PathNotExists -Path (Join-Path $context.Home '.ai-toolkit/install.ps1') -Message 'Installer stays in the release bundle'
         Assert-PathNotExists -Path (Join-Path $context.Home '.ai-toolkit/bootstrap.sh') -Message 'Bash bootstrap excluded from Windows install'
             foreach ($relativePath in @('.claude/CLAUDE.md', '.codex/AGENTS.md', '.gemini/GEMINI.md', '.cursor/rules.md', '.copilot/copilot-instructions.md')) {
                 Assert-PathExists -Path (Join-Path $context.Home $relativePath) -Message 'Global consumer artifact'
@@ -1131,6 +1189,9 @@ try {
             Assert-True `
                 -Condition (@(Get-ChildItem -LiteralPath (Join-Path $context.Home '.agents/skills') -Filter 'adr.bak.*' -Force).Count -eq 0) `
                 -Message 'Repeat global install replaced an unchanged junction'
+            $claudeOnly = Invoke-Installer -Arguments @('-Global', '-Tools', 'claude', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
+            Assert-Success -Result $claudeOnly -Message 'Global install for one tool'
+            Assert-JunctionTarget -Path (Join-Path $context.Home '.agents/skills/adr') -ExpectedTarget (Join-Path $context.Home '.ai-toolkit/skills/adr')
         }
 
         Invoke-Test -Name 'force replacement backs up user content' -Test {
@@ -1258,7 +1319,7 @@ try {
 
             $syncGlobal = Invoke-PowerShellFile -FilePath (Join-Path $Root 'tools/sync-global.ps1') -WorkingDirectory $context.Project -HomePath $context.Home
             Assert-Success -Result $syncGlobal -Message 'Global sync guidance'
-            Assert-TextContains -Text $syncGlobal.StandardOutput -Expected '-Tools <explicit-list> -Force' -Message 'Global sync explicit replacement guidance'
+            Assert-TextContains -Text $syncGlobal.StandardOutput -Expected '-Global -Tools <tools>' -Message 'Global sync explicit tool guidance'
         }
 
         Invoke-Test -Name 'update wrapper reports current and available versions' -Test {
@@ -1282,6 +1343,9 @@ exit `$LASTEXITCODE
                 Assert-Success -Result $result -Message "Update wrapper for $latest"
             Assert-TextContains -Text $result.StandardOutput -Expected 'Installed: 3.6.0' -Message 'Installed version output'
                 Assert-TextContains -Text $result.StandardOutput -Expected "Latest: $($latest.TrimStart('v'))" -Message 'Latest version output'
+                if ($latest -eq 'v9.0.0') {
+                    Assert-TextContains -Text $result.StandardOutput -Expected "releases/latest/download/bootstrap.ps1'))) -Global -Tools <tools>" -Message 'Update command'
+                }
             }
         }
 

@@ -2,7 +2,7 @@
   "permissions": {
     "allow": [
       "Bash(git diff*)", "Bash(git status*)", "Bash(git log*)", "Bash(git show*)",
-      "Bash(git remote*)", "Bash(git rev-parse*)", "Bash(ls *)", "Bash(pwd)",
+      "Bash(git remote)", "Bash(git remote -v)", "Bash(git remote get-url*)", "Bash(git rev-parse*)", "Bash(ls *)", "Bash(pwd)",
       "Bash(wc *)", "Bash(ruff check*)", "Bash(ruff format --check*)", "Bash(pytest*)"
     ],
     "deny": [

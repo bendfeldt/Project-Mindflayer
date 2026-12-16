@@ -52,7 +52,7 @@ Each managed skill file is classified by comparing it with the release and with 
 | `path` | Repository-relative source path |
 | `type` | Artifact class such as baseline, template, skill, resource, setting, or script |
 | `version` | Artifact lifecycle version |
-| `consumers` | Comma-separated installation scopes or capabilities |
+| `consumers` | Comma-separated installation scopes or capabilities; `bundle` marks an artifact that ships in release archives but is never installed |
 | `ownership` | Uninstall ownership class |
 | `platforms` | Explicit comma-separated subset of `linux`, `macos`, and `windows` |
 
@@ -73,7 +73,7 @@ A successful global install writes the toolkit release stamp last. Obsolete proj
 
 ## Ownership lifecycle
 
-Existing paths are preserved by default. Explicit `--force` replacement first creates a timestamped backup. Installation records each managed path and its content fingerprint or symlink target.
+Existing paths are preserved by default. A managed file that still matches its recorded fingerprint is updated in place, without a backup; an edited or unowned file is kept. Explicit `--force` replacement first creates a timestamped backup. Installation records each managed path and its content fingerprint or symlink target.
 
 Drift synchronization derives project roots from the ownership ledger, limits itself to the selected skills, and rejects unsafe unmanaged paths. Uninstall removes only artifacts whose recorded ownership proof still matches and prunes empty managed parent directories.
 

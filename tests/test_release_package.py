@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -329,7 +330,10 @@ exit [int]$env:FAKE_INSTALLER_EXIT
         self.assertIn("cosign sign-blob --yes --bundle", workflow)
         self.assertIn("bootstrap.sh.sha256", workflow)
         self.assertIn("bootstrap.ps1.sha256", workflow)
-        self.assertIn("needs: [package, bootstrap]", workflow)
+        self.assertIn("needs: [package, bootstrap, test]", workflow)
+        self.assertIn("uses: ./.github/workflows/test.yml", workflow)
+        test_workflow = (ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8")
+        self.assertIn("\n  workflow_call:\n", test_workflow)
         self.assertIn("Refuse release replacement", workflow)
         self.assertIn("matrix:\n        platform: [linux, macos, windows]", workflow)
 
@@ -351,6 +355,30 @@ exit [int]$env:FAKE_INSTALLER_EXIT
             self.assertNotIn("raw.githubusercontent.com", content, documentation_path)
             self.assertNotIn("cosign verify-blob", content, documentation_path)
             self.assertNotIn("verified-release-directory", content, documentation_path)
+
+    def test_no_shipped_file_names_an_installed_installer(self) -> None:
+        # The installer runs from a release bundle only; it is never installed.
+        for row in PACKAGE_RELEASE.parse_manifest(ROOT / "manifest.tsv"):
+            content = (ROOT / row.path).read_text(encoding="utf-8")
+            self.assertNotRegex(content, r"\.ai-toolkit/install\.(?:sh|ps1)", row.path)
+
+    def test_review_diff_recipe_uses_named_refs(self) -> None:
+        # FETCH_HEAD names the first fetched ref, so with two refs it is the base.
+        recipe = (ROOT / "skills/pr-review/references/providers.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("FETCH_HEAD", recipe)
+        self.assertIn('"+pull/<PR>/head:refs/pr-review/head"', recipe)
+
+    def test_global_settings_allow_only_reading_remotes(self) -> None:
+        settings = json.loads(
+            (ROOT / "settings/claude/settings-global.json").read_text(encoding="utf-8")
+        )
+        rules = [rule for rule in settings["permissions"]["allow"] if " remote" in rule]
+        self.assertEqual(
+            rules,
+            ["Bash(git remote)", "Bash(git remote -v)", "Bash(git remote get-url*)"],
+        )
 
     def test_bootstrap_versions_and_verification_policy(self) -> None:
         bash = (ROOT / "bootstrap.sh").read_text(encoding="utf-8")

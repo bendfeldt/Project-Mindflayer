@@ -29,11 +29,9 @@ Windows uses the amd64 Cosign binary on both AMD64 and ARM64, with Windows x64 e
 & ([scriptblock]::Create((Invoke-RestMethod 'https://github.com/bendfeldt/Project-Mindflayer/releases/latest/download/bootstrap.ps1'))) -Global -Tools claude,codex,copilot
 ```
 
-Canonical skills remain under `~/.ai-toolkit/skills/`. Verified links expose them to the selected consumers. Replacements are opt-in:
+Canonical skills remain under `~/.ai-toolkit/skills/`. Verified links expose them to the selected consumers. To upgrade, run the same command again: toolkit files you have not edited are updated, and files you edited are kept and reported. Add `--force` (`-Force` on Windows) to back up and replace the edited files too.
 
-```bash
-"$HOME/.ai-toolkit/install.sh" --global --tools claude,codex,copilot --force
-```
+The installer itself always runs from a verified release and is not installed. An unedited copy that an earlier release placed in `~/.ai-toolkit/` is removed on upgrade.
 
 ## Project installation
 
@@ -90,7 +88,7 @@ Check what is installed, and what an update would change, without writing
 anything:
 
 ```bash
-~/.ai-toolkit/install.sh --project --tools claude,codex --skills-status
+curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/bendfeldt/Project-Mindflayer/releases/latest/download/bootstrap.sh | bash -s -- --project --tools claude,codex --skills-status
 ```
 
 Each skill has one of these statuses:

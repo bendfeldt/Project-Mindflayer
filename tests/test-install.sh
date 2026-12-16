@@ -182,9 +182,8 @@ setup
 assert 'global install all tools' run_install --global --tools claude,codex,gemini,cursor,copilot --local
 assert 'version written' test "$(cat "$HOME/.ai-toolkit/version")" = "$EXPECTED_TOOLKIT_VERSION"
 assert 'manifest installed' test -f "$HOME/.ai-toolkit/manifest.tsv"
-assert 'installer installed' test -f "$HOME/.ai-toolkit/install.sh"
+assert 'installer stays in the release bundle' test ! -e "$HOME/.ai-toolkit/install.sh"
 assert 'bootstrap installed' test -f "$HOME/.ai-toolkit/bootstrap.sh"
-assert 'PowerShell installer excluded on macOS' test ! -e "$HOME/.ai-toolkit/install.ps1"
 assert 'PowerShell bootstrap excluded on macOS' test ! -e "$HOME/.ai-toolkit/bootstrap.ps1"
 assert 'shared skill lifecycle installed' test -f "$HOME/.ai-toolkit/skill-lifecycle.sh"
 assert 'PowerShell lifecycle excluded on macOS' test ! -e "$HOME/.ai-toolkit/uninstall.ps1"
@@ -193,13 +192,13 @@ assert 'nested release script' test -f "$HOME/.ai-toolkit/skills/release-notes/s
 assert 'retired AppleScript helper not installed' test ! -e "$HOME/.ai-toolkit/skills/release-notes/scripts/make_outlook_draft.applescript"
 assert 'portable email helper installed' test -f "$HOME/.ai-toolkit/skills/release-notes/scripts/make_email_draft.py"
 assert 'repository test modules excluded' sh -c "! find '$HOME/.ai-toolkit/skills' -type f -name 'test_*.py' | grep -q ."
-cp "$ROOT/install.ps1" "$HOME/.ai-toolkit/install.ps1"
-printf '%s\tfile\t%s\n' "$HOME/.ai-toolkit/install.ps1" "$(checksum "$HOME/.ai-toolkit/install.ps1")" >> "$HOME/.ai-toolkit/managed.tsv"
+cp "$ROOT/bootstrap.ps1" "$HOME/.ai-toolkit/bootstrap.ps1"
+printf '%s\tfile\t%s\n' "$HOME/.ai-toolkit/bootstrap.ps1" "$(checksum "$HOME/.ai-toolkit/bootstrap.ps1")" >> "$HOME/.ai-toolkit/managed.tsv"
 mkdir -p "$HOME/.ai-toolkit/skills/release-notes/scripts"
 cp "$ROOT/skills/release-notes/scripts/test_tasks.py" "$HOME/.ai-toolkit/skills/release-notes/scripts/test_tasks.py"
 printf '%s\tfile\t%s\n' "$HOME/.ai-toolkit/skills/release-notes/scripts/test_tasks.py" "$(checksum "$HOME/.ai-toolkit/skills/release-notes/scripts/test_tasks.py")" >> "$HOME/.ai-toolkit/managed.tsv"
 run_install --global --tools claude,codex,copilot --local >/dev/null
-assert 'verified wrong-platform artifact removed' test ! -e "$HOME/.ai-toolkit/install.ps1"
+assert 'verified wrong-platform artifact removed' test ! -e "$HOME/.ai-toolkit/bootstrap.ps1"
 assert 'verified retired test artifact removed' test ! -e "$HOME/.ai-toolkit/skills/release-notes/scripts/test_tasks.py"
 mkdir -p "$HOME/.ai-toolkit/docs"
 printf 'retired managed document\n' > "$HOME/.ai-toolkit/docs/retired.md"
@@ -208,11 +207,11 @@ printf 'unowned cache\n' > "$HOME/.ai-toolkit/docs/local.cache"
 run_install --global --tools codex --local >/dev/null
 assert 'verified retired global artifact removed' test ! -e "$HOME/.ai-toolkit/docs/retired.md"
 assert 'unowned global noise preserved' test -f "$HOME/.ai-toolkit/docs/local.cache"
-cp "$ROOT/install.ps1" "$HOME/.ai-toolkit/install.ps1"
-printf '%s\tfile\t%s\n' "$HOME/.ai-toolkit/install.ps1" "$(checksum "$HOME/.ai-toolkit/install.ps1")" >> "$HOME/.ai-toolkit/managed.tsv"
-printf '\nuser modification\n' >> "$HOME/.ai-toolkit/install.ps1"
+cp "$ROOT/bootstrap.ps1" "$HOME/.ai-toolkit/bootstrap.ps1"
+printf '%s\tfile\t%s\n' "$HOME/.ai-toolkit/bootstrap.ps1" "$(checksum "$HOME/.ai-toolkit/bootstrap.ps1")" >> "$HOME/.ai-toolkit/managed.tsv"
+printf '\nuser modification\n' >> "$HOME/.ai-toolkit/bootstrap.ps1"
 run_install --global --tools claude,codex,copilot --local >/dev/null 2>&1
-assert 'modified wrong-platform artifact preserved' test -f "$HOME/.ai-toolkit/install.ps1"
+assert 'modified wrong-platform artifact preserved' test -f "$HOME/.ai-toolkit/bootstrap.ps1"
 assert 'nested skill metadata' test -f "$HOME/.ai-toolkit/skills/adr/agents/openai.yaml"
 assert 'nested auditor reference' test -f "$HOME/.ai-toolkit/skills/engineering-auditor/references/output-format.md"
 assert 'nested auditor script' test -f "$HOME/.ai-toolkit/skills/engineering-auditor/scripts/validate_audit_report.py"
@@ -839,6 +838,76 @@ assert 'sync --add records the selection in a CRLF file' grep -Fq -- '- **skills
 unset MINDFLAYER_HOME
 teardown
 
+printf '%s\n' '--- global upgrade without --force ---'
+record_file() { printf '%s\tfile\t%s\n' "$1" "$(checksum "$1")" >> "$HOME/.ai-toolkit/managed.tsv"; }
+setup
+old_bundle="$sandbox/old-bundle"
+copy_test_bundle "$old_bundle"
+for artifact in global/AGENTS.md docs/architecture.md docs/operating-standards.md; do
+  printf '\nold release\n' >> "$old_bundle/$artifact"
+done
+bash "$old_bundle/install.sh" --global --tools claude,gemini </dev/null >/dev/null
+cp "$ROOT/install.sh" "$HOME/.ai-toolkit/install.sh"
+record_file "$HOME/.ai-toolkit/install.sh"
+printf 'user note\n' >> "$HOME/.ai-toolkit/docs/operating-standards.md"
+output="$(run_install --global --tools claude 2>&1)"
+assert 'unedited toolkit file updated without force' cmp -s "$ROOT/docs/architecture.md" "$HOME/.ai-toolkit/docs/architecture.md"
+assert 'unedited consumer guidance updated without force' cmp -s "$ROOT/global/AGENTS.md" "$HOME/.claude/CLAUDE.md"
+assert 'updated file recorded with its new fingerprint' grep -Fqx "$HOME/.claude/CLAUDE.md"$'\tfile\t'"$(checksum "$HOME/.claude/CLAUDE.md")" "$HOME/.ai-toolkit/managed.tsv"
+assert 'updating unedited files leaves no backups' test -z "$(find "$HOME" -name '*.bak.*')"
+assert 'edited toolkit file kept without force' contains "$HOME/.ai-toolkit/docs/operating-standards.md" 'user note'
+assert 'only the edited file reported as preserved' test "$(grep -c 'preserved' <<< "$output")" -eq 1
+assert 'unedited installer from an earlier release removed' test ! -e "$HOME/.ai-toolkit/install.sh"
+run_install --global --tools claude --force >/dev/null 2>&1
+assert 'edited toolkit file replaced with force' cmp -s "$ROOT/docs/operating-standards.md" "$HOME/.ai-toolkit/docs/operating-standards.md"
+assert 'edited toolkit file backed up with force' test -n "$(find "$HOME/.ai-toolkit/docs" -name 'operating-standards.md.bak.*')"
+cp "$ROOT/install.sh" "$HOME/.ai-toolkit/install.sh"
+record_file "$HOME/.ai-toolkit/install.sh"
+printf '\n# user edit\n' >> "$HOME/.ai-toolkit/install.sh"
+run_install --global --tools claude >/dev/null 2>&1
+assert 'edited installer from an earlier release kept' contains "$HOME/.ai-toolkit/install.sh" '# user edit'
+teardown
+
+setup
+run_install --global --tools gemini >/dev/null
+run_install --global --tools cursor >/dev/null
+assert 'another tool keeps its global guidance' test -f "$HOME/.gemini/GEMINI.md"
+assert 'another tool keeps its global templates' test -f "$HOME/.ai-toolkit/templates/gemini/settings.json"
+teardown
+
+printf '%s\n' '--- gitignore line endings and uninstall leftovers ---'
+setup
+printf 'node_modules/\nprivate.txt' > "$sandbox/project/.gitignore"
+chmod 644 "$sandbox/project/.gitignore"
+(cd "$sandbox/project" && run_install --project --tools claude --project-types infrastructure --technologies python --client Client --skills adr) >/dev/null
+assert 'unterminated gitignore line kept intact' grep -Fqx 'private.txt' "$sandbox/project/.gitignore"
+assert 'toolkit gitignore line on its own line' grep -Fqx '.claude/settings.local.json' "$sandbox/project/.gitignore"
+(cd "$sandbox/project" && bash "$ROOT/tools/uninstall.sh" --project --confirm) >/dev/null
+assert 'uninstall keeps gitignore permissions' test -n "$(find "$sandbox/project/.gitignore" -perm 644)"
+run_install --global --tools claude >/dev/null
+rm "$HOME/.claude/skills/adr"
+bash "$ROOT/tools/uninstall.sh" --global --confirm >/dev/null
+assert 'deleted link does not block uninstall' test ! -e "$HOME/.ai-toolkit"
+run_install --global --tools claude >/dev/null
+rm "$HOME/.claude/skills/adr"
+ln -s "$sandbox/project" "$HOME/.claude/skills/adr"
+bash "$ROOT/tools/uninstall.sh" --global --confirm >/dev/null
+assert 'redirected link preserved' test "$(readlink "$HOME/.claude/skills/adr")" = "$sandbox/project"
+assert 'redirected link keeps the ownership record' test -f "$HOME/.ai-toolkit/managed.tsv"
+teardown
+
+printf '%s\n' '--- template check ---'
+for template in AGENTS.md AGENTS-composable.md; do
+  setup
+  cp "$ROOT/templates/$template" "$sandbox/project/AGENTS.md"
+  rc=0; (cd "$sandbox/project" && MINDFLAYER_HOME="$ROOT" bash "$ROOT/tools/check-template-update.sh") >/dev/null || rc=$?
+  assert "current template accepted: $template" test "$rc" -eq 0
+  sed 's/\(template: AGENTS | version: \)[^ ]*/\10.0.1/' "$ROOT/templates/$template" > "$sandbox/project/AGENTS.md"
+  rc=0; (cd "$sandbox/project" && MINDFLAYER_HOME="$ROOT" bash "$ROOT/tools/check-template-update.sh") >/dev/null || rc=$?
+  assert "outdated template reported: $template" test "$rc" -eq 1
+  teardown
+done
+
 printf '%s\n' '--- stores and release notes fixtures ---'
 setup
 mkdir -p "$HOME/.ai-toolkit"
@@ -848,6 +917,9 @@ fakebin="$sandbox/bin"; mkdir -p "$fakebin"
 printf '#!/usr/bin/env bash\nprintf '\''{"tag_name":"v0.0.0"}'\''\n' > "$fakebin/curl"; chmod +x "$fakebin/curl"
 output="$(cd "$sandbox/project" && PATH="$fakebin:$PATH" bash "$ROOT/tools/check-stores.sh" 2>&1 || true)"
 assert 'store check prefers checkout' sh -c "printf '%s' '$output' | grep -Fq 'Registry: ./stores.yml'"
+printf '3.6.0\n' > "$HOME/.ai-toolkit/version"
+output="$(PATH="$fakebin:$PATH" bash "$ROOT/tools/check-update.sh")"
+assert 'update check names the bootstrap command' grep -Fq 'releases/latest/download/bootstrap.sh | bash -s -- --global --tools <tools>' <<< "$output"
 assert 'release remote fixtures' sh -c "cd '$ROOT/skills/release-notes/scripts' && python3 test_remote.py >/dev/null"
 assert 'release task planning' sh -c "cd '$ROOT/skills/release-notes/scripts' && python3 test_tasks.py >/dev/null"
 assert 'release email drafts' sh -c "cd '$ROOT/skills/release-notes/scripts' && python3 test_email_draft.py >/dev/null"

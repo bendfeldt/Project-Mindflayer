@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-printf 'Global synchronization is replacement-sensitive.\n'
-printf 'Run install.sh --global --tools <explicit-list> --force to back up and refresh selected consumers.\n'
+printf 'Refresh the global toolkit from the latest release with an explicit tool list:\n'
+printf "  curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/bendfeldt/Project-Mindflayer/releases/latest/download/bootstrap.sh | bash -s -- --global --tools <tools>\n"
+printf 'Files you edited are kept; add --force to back them up and replace them.\n'

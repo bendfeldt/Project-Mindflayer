@@ -217,6 +217,7 @@ class Git:
         Walks first-parent history, so a PR merge or squash counts once with
         its whole diff. A merge whose second parent holds other PR merges (a
         branch sync) is opened up, so the inner PRs get the credit instead.
+        Work that is already in the base branch is credited to nobody.
 
         Returns:
             [{"pr": N} or {"sha", "email"}, plus "lines" and "order"], where
@@ -228,7 +229,7 @@ class Git:
 
     def _credit(self, rng: str, paths: tuple[str, ...], out: list[dict], depth: int) -> None:
         log = self.run("log", "--first-parent", "--format=%H\x1f%P\x1f%ae\x1f%s",
-                       rng, "--", *paths)
+                       rng, f"^{self.base}", "--", *paths)
         for line in log.splitlines():
             if not line.strip():
                 continue
@@ -238,9 +239,20 @@ class Git:
             if len(parents) == 2 and depth < 3 and any(
                 self.conv.match_merge(s)[0]
                 for s in self.run("log", "--first-parent", "--format=%s",
-                                  f"{parents[0]}..{parents[1]}", "--", *paths).splitlines()
+                                  f"{parents[0]}..{parents[1]}", f"^{self.base}",
+                                  "--", *paths).splitlines()
             ):
                 self._credit(f"{parents[0]}..{parents[1]}", paths, out, depth + 1)
+                continue
+            pr = self.conv.match_merge(subject)[0]
+            who = {"pr": pr} if pr else {"sha": sha, "email": email}
+            if len(parents) == 2 and self._brings_base_work(*parents, paths):
+                # The merge's diff also holds released work, so count its own commits.
+                own: list[dict] = []
+                self._credit(f"{parents[0]}..{parents[1]}", paths, own, depth + 1)
+                if own:
+                    lines = sum(item["lines"] for item in own)
+                    out.append({**who, "lines": lines, "order": len(out)})
                 continue
             first = parents[0] if parents else EMPTY_TREE
             lines = 0
@@ -248,9 +260,12 @@ class Git:
                                 "--", *paths).splitlines():
                 added, deleted = row.split("\t")[:2]
                 lines += sum(int(n) for n in (added, deleted) if n.isdigit())
-            pr = self.conv.match_merge(subject)[0]
-            who = {"pr": pr} if pr else {"sha": sha, "email": email}
             out.append({**who, "lines": lines, "order": len(out)})
+
+    def _brings_base_work(self, first: str, second: str, paths: tuple[str, ...]) -> bool:
+        """Whether merging `second` into `first` adds commits the base branch already has."""
+        shared = self.run("merge-base", second, self.base).strip()
+        return bool(self.run("rev-list", "-n1", shared, f"^{first}", "--", *paths).strip())
 
     def diff(self, *paths: str) -> str:
         return self.run("diff", "-M", self.range, "--", *paths)

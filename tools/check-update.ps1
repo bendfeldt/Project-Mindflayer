@@ -24,7 +24,8 @@ try {
     Write-Output "Latest: $($latest.TrimStart('v'))"
     if ($installed.TrimStart('v') -ne $latest.TrimStart('v')) {
         Write-Output 'Update with an explicit tool list:'
-        Write-Output '  ~/.ai-toolkit/install.ps1 -Global -Tools <tools> -Force'
+        Write-Output '  & ([scriptblock]::Create((Invoke-RestMethod ''https://github.com/bendfeldt/Project-Mindflayer/releases/latest/download/bootstrap.ps1''))) -Global -Tools <tools>'
+        Write-Output 'Files you edited are kept; add -Force to back them up and replace them.'
     }
 }
 catch {
