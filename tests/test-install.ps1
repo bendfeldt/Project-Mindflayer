@@ -684,6 +684,15 @@ try {
         }
     }
 
+    Invoke-Test -Name 'unterminated gitignore line survives a project install' -Test {
+        $context = New-TestContext -Name 'portable gitignore'
+        $ignore = Join-Path $context.Project '.gitignore'
+        [IO.File]::WriteAllText($ignore, "node_modules/`nprivate.txt", [Text.UTF8Encoding]::new($false))
+        $result = Invoke-Installer -Arguments @('-Project', '-Tools', 'gemini', '-ProjectTypes', 'infrastructure', '-Technologies', 'python', '-Client', 'Client', '-Local') -WorkingDirectory $context.Project -HomePath $context.Home
+        Assert-Success -Result $result -Message 'Project install'
+        Assert-True -Condition ([IO.File]::ReadAllLines($ignore) -ccontains 'private.txt') -Message 'Last user ignore rule kept intact'
+    }
+
     Invoke-Test -Name 'manifest validation fails before target writes' -Test {
         $context = New-TestContext -Name 'portable manifest validation'
         $bundle = Join-Path $context.Root 'invalid bundle'

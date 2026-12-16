@@ -778,6 +778,8 @@ append_gitignore_exact() {
   local entry="$1"
   touch .gitignore
   if ! grep -Fqx -- "$entry" .gitignore; then
+    # Without a final line break the entry would join, and break, the last line.
+    [ -z "$(tail -c 1 .gitignore)" ] || printf '\n' >> .gitignore
     printf '%s\n' "$entry" >> .gitignore
     record_ownership "$(pwd)/.gitignore" line "$entry"
   fi

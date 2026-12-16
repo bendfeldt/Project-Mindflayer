@@ -839,6 +839,14 @@ assert 'sync --add records the selection in a CRLF file' grep -Fq -- '- **skills
 unset MINDFLAYER_HOME
 teardown
 
+printf '%s\n' '--- gitignore line endings and uninstall leftovers ---'
+setup
+printf 'node_modules/\nprivate.txt' > "$sandbox/project/.gitignore"
+chmod 644 "$sandbox/project/.gitignore"
+(cd "$sandbox/project" && run_install --project --tools claude --project-types infrastructure --technologies python --client Client --skills adr) >/dev/null
+assert 'unterminated gitignore line kept intact' grep -Fqx 'private.txt' "$sandbox/project/.gitignore"
+assert 'toolkit gitignore line on its own line' grep -Fqx '.claude/settings.local.json' "$sandbox/project/.gitignore"
+teardown
 printf '%s\n' '--- template check ---'
 for template in AGENTS.md AGENTS-composable.md; do
   setup
